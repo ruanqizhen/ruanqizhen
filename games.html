@@ -108,10 +108,19 @@
       justify-content: center;
       background: var(--seal-red);
       color: var(--paper);
-      font-family: 'Ma Shan Zheng', 'Zhi Mang Xing', cursive;
-      font-size: 26px;
-      border-radius: 6px;
+      border-radius: 10px;
       transform: rotate(-2deg);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--seal-red) 35%, transparent);
+    }
+
+    .seal svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     h1 {
@@ -356,6 +365,13 @@
         <path d="M6 12L2 8.5v7L6 12z" />
         <circle cx="16.5" cy="10" r="1" fill="currentColor" />
       </symbol>
+      <symbol id="i-gamepad" viewBox="0 0 24 24">
+        <rect x="2.5" y="7.5" width="19" height="10" rx="5" fill="currentColor" fill-opacity="0.18" />
+        <rect x="2.5" y="7.5" width="19" height="10" rx="5" />
+        <path d="M8 10.5v4M6 12.5h4" />
+        <circle cx="15.8" cy="11" r="1.1" fill="currentColor" stroke="none" />
+        <circle cx="18.2" cy="13.8" r="1.1" fill="currentColor" stroke="none" />
+      </symbol>
     </defs>
   </svg>
   <button class="theme-toggle" id="themeToggle" aria-label="切换昼夜模式">
@@ -367,7 +383,7 @@
 
     <header>
       <div class="title-row">
-        <span class="seal" aria-hidden="true">游</span>
+        <span class="seal" aria-hidden="true"><svg><use href="#i-gamepad"></use></svg></span>
         <h1>怀旧游戏存档</h1>
       </div>
       <p class="intro">复刻这几个游戏，纯粹是为了安放我的怀旧情结，在代码里重温一下童年的电子梦。但我还是悄悄夹带了点私货，把记忆里那慢悠悠的节奏，魔改成了满屏爆炸、极速狂飙的爽快体验。</p>
