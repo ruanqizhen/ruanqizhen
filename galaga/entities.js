@@ -140,6 +140,7 @@ class EnemyProjectile {
         this.height = ENEMY_PROJECTILE_HEIGHT;
         this.speed = ENEMY_PROJECTILE_SPEED;
         this.speedX = 0;
+        this.tint = null; // Boss 子弹按变体染色 [core, mid, fade]
     }
 
     draw() {
@@ -147,10 +148,11 @@ class EnemyProjectile {
         const cy = this.y + this.height / 2;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
+        const tint = this.tint || ['rgba(255,200,160,0.95)', 'rgba(255,60,40,0.8)', 'rgba(255,0,0,0)'];
         const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, 13);
-        gr.addColorStop(0, 'rgba(255,200,160,0.95)');
-        gr.addColorStop(0.35, 'rgba(255,60,40,0.8)');
-        gr.addColorStop(1, 'rgba(255,0,0,0)');
+        gr.addColorStop(0, tint[0]);
+        gr.addColorStop(0.35, tint[1]);
+        gr.addColorStop(1, tint[2]);
         ctx.fillStyle = gr;
         ctx.beginPath();
         ctx.ellipse(cx, cy, 7, 13, 0, 0, Math.PI * 2);
@@ -534,7 +536,12 @@ class Boss {
         this.yOffset = BOSS_Y_OFFSET_START;
 
         this.attackTimer = BOSS_ATTACK_COOLDOWN_BASE;
-        this.attackState = 0; // 0: spread, 1: double aimed, 2: semi-circle
+        // 外观轮换：第 5/10/15/20 关依次是血翼恶魔/寒霜巨蛾/毒焰君主/虚空紫皇
+        this.variantIndex = (Math.max(1, Math.floor(level / 5)) - 1) % BOSS_VARIANTS.length;
+        this.variant = BOSS_VARIANTS[this.variantIndex];
+        this.sprite = bossImgs[this.variantIndex];
+        // 每种 Boss 以不同弹幕开场：0 散射 1 瞄准 2 圆环 3 螺旋 4 扇扫 5 弹雨
+        this.attackState = this.variantIndex;
 
         this.parts = [
             { id: 'left_wing', offsetX: -BOSS_PART_WING_OFFSET_X, offsetY: BOSS_PART_WING_OFFSET_Y, width: BOSS_PART_WING_WIDTH, height: BOSS_PART_WING_HEIGHT, health: BOSS_PART_WING_HEALTH_BASE + level * 5, maxHealth: BOSS_PART_WING_HEALTH_BASE + level * 5, active: true },
@@ -557,8 +564,8 @@ class Boss {
         // Draw giant Boss sprite (code-drawn in sprites.js)
         // Slight pulsing glow for the boss
         ctx.shadowBlur = 30;
-        ctx.shadowColor = `rgba(255, 0, 0, ${0.5 + Math.sin(gameTime / 200) * 0.5})`;
-        ctx.drawImage(enemyBossImg, -this.width / 2, -this.height / 2, this.width, this.height);
+        ctx.shadowColor = `rgba(${this.variant.glowRgb}, ${0.5 + Math.sin(gameTime / 200) * 0.5})`;
+        ctx.drawImage(this.sprite, -this.width / 2, -this.height / 2, this.width, this.height);
         ctx.shadowColor = 'transparent';
 
         // Draw Health Bars over Parts
@@ -657,8 +664,18 @@ class Boss {
         }
     }
 
+    // 发一颗带变体染色的 Boss 子弹
+    bossBullet(x, y, speedX, speedY) {
+        const ep = getEnemyProjectile(x, y);
+        ep.speedX = speedX;
+        ep.speed = speedY;
+        ep.tint = this.variant.bullet;
+        enemyProjectiles.push(ep);
+        return ep;
+    }
+
     firePattern() {
-        this.attackState = (this.attackState + 1) % 3;
+        this.attackState = (this.attackState + 1) % 6;
         this.attackTimer = BOSS_ATTACK_COOLDOWN_BASE - Math.min(level * BOSS_ATTACK_COOLDOWN_LEVEL_REDUCTION, 60);
 
         const core = this.parts.find(p => p.id === 'core');
@@ -675,11 +692,10 @@ class Boss {
                     const bulletIdx = i;
                     this.pendingActions.push({
                         delay, action: () => {
-                            let ep = getEnemyProjectile(this.x, this.y + 20);
                             const maxSpread = BOSS_ATTACK_SPREAD_MAX_SPREAD + level * 0.1;
-                            ep.speedX = -maxSpread + (bulletIdx * (maxSpread * 2 / (numBullets - 1)));
-                            ep.speed = BOSS_ATTACK_SPREAD_BULLET_SPEED_BASE + waveIdx * BOSS_ATTACK_SPREAD_BULLET_SPEED_WAVE_BONUS; // Second wave is slightly faster
-                            enemyProjectiles.push(ep);
+                            this.bossBullet(this.x, this.y + 20,
+                                -maxSpread + (bulletIdx * (maxSpread * 2 / (numBullets - 1))),
+                                BOSS_ATTACK_SPREAD_BULLET_SPEED_BASE + waveIdx * BOSS_ATTACK_SPREAD_BULLET_SPEED_WAVE_BONUS);
                         }
                     });
                 }
@@ -693,15 +709,16 @@ class Boss {
                         const wingRef = w;
                         this.pendingActions.push({
                             delay, action: () => {
-                                let ep = getEnemyProjectile(this.x + wingRef.offsetX, this.y + wingRef.offsetY);
+                                const bx = this.x + wingRef.offsetX;
+                                const by = this.y + wingRef.offsetY;
                                 const predX = player.x + player.width / 2 + (player.dx * 10);
-                                const dx = predX - ep.x;
-                                const dy = player.y - ep.y;
+                                const dx = predX - bx;
+                                const dy = player.y - by;
                                 const dist = Math.sqrt(dx * dx + dy * dy);
                                 const inaccuracy = (Math.random() - 0.5) * BOSS_ATTACK_AIMED_INACCURACY;
-                                ep.speedX = (dx / dist) * BOSS_ATTACK_AIMED_BULLET_SPEED + inaccuracy;
-                                ep.speed = (dy / dist) * BOSS_ATTACK_AIMED_BULLET_SPEED;
-                                enemyProjectiles.push(ep);
+                                this.bossBullet(bx, by,
+                                    (dx / dist) * BOSS_ATTACK_AIMED_BULLET_SPEED + inaccuracy,
+                                    (dy / dist) * BOSS_ATTACK_AIMED_BULLET_SPEED);
                             }
                         });
                     }
@@ -711,11 +728,10 @@ class Boss {
             // Circle Wave (Dense 360) and Spawn Minions
             const bullets = BOSS_ATTACK_CIRCLE_BULLETS;
             for (let i = 0; i < bullets; i++) {
-                let ep = getEnemyProjectile(this.x, this.y + 20);
                 const angle = (Math.PI * 2 / bullets) * i + (Math.random() * 0.2);
-                ep.speedX = Math.cos(angle) * BOSS_ATTACK_CIRCLE_BULLET_SPEED;
-                ep.speed = Math.sin(angle) * BOSS_ATTACK_CIRCLE_BULLET_SPEED;
-                enemyProjectiles.push(ep);
+                this.bossBullet(this.x, this.y + 20,
+                    Math.cos(angle) * BOSS_ATTACK_CIRCLE_BULLET_SPEED,
+                    Math.sin(angle) * BOSS_ATTACK_CIRCLE_BULLET_SPEED);
             }
 
             // Spawn 2-3 small enemies
@@ -741,6 +757,62 @@ class Boss {
                     }
                 });
             }
+        } else if (this.attackState === 3 && core.active) {
+            // Spiral: 双臂旋转弹幕，持续约 1.3 秒
+            this.attackTimer += 50;
+            const shots = 24;
+            const startAngle = Math.random() * Math.PI * 2;
+            const dirSign = Math.random() < 0.5 ? 1 : -1;
+            for (let i = 0; i < shots; i++) {
+                const idx = i;
+                this.pendingActions.push({
+                    delay: idx * 55, action: () => {
+                        const a = startAngle + dirSign * idx * 0.42;
+                        [0, Math.PI].forEach(off => {
+                            this.bossBullet(this.x, this.y + 20,
+                                Math.cos(a + off) * 3.1, Math.sin(a + off) * 3.1);
+                        });
+                    }
+                });
+            }
+        } else if (this.attackState === 4) {
+            // Fan sweep: 双翼扇形横扫，一翼左到右、一翼右到左
+            [[lw, -1], [rw, 1]].forEach(([w, sweepDir]) => {
+                if (!w || !w.active) return;
+                const wingRef = w;
+                for (let i = 0; i < 10; i++) {
+                    const idx = i;
+                    this.pendingActions.push({
+                        delay: idx * 75, action: () => {
+                            // 从竖直方向 -62° 扫到 +62°
+                            const a = sweepDir * (-1.08 + idx * (2.16 / 9));
+                            this.bossBullet(this.x + wingRef.offsetX, this.y + wingRef.offsetY + 16,
+                                Math.sin(a) * 4.6, Math.cos(a) * 4.6);
+                        }
+                    });
+                }
+            });
+        } else if (this.attackState === 5) {
+            // Bullet rain: 三波竖直弹雨（在玩家头顶留缺口）+ 双翼跟踪导弹
+            for (let w = 0; w < 3; w++) {
+                const wave = w;
+                this.pendingActions.push({
+                    delay: wave * 300, action: () => {
+                        const offset = (wave % 2) * 33;
+                        for (let x = 36 + offset; x < CANVAS_WIDTH - 20; x += 66) {
+                            if (Math.abs(x - (player.x + player.width / 2)) < 55) continue; // 缺口
+                            this.bossBullet(x, this.y + 46, 0, 3.7);
+                        }
+                    }
+                });
+            }
+            [lw, rw].forEach(w => {
+                if (w && w.active) {
+                    const missile = getTrackingMissile(this.x + w.offsetX, this.y + w.offsetY + 16);
+                    missile.speedX = (Math.random() - 0.5) * 2;
+                    enemyProjectiles.push(missile);
+                }
+            });
         }
     }
 }
