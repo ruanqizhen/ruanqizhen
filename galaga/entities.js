@@ -320,9 +320,20 @@ class TrackingMissile extends EnemyProjectile {
         this.x += this.speedX * dt;
         this.y += this.speed * dt;
 
-        // Missile trail
-        if (Math.random() < 0.5 * dt) {
-            trails.push(getTrail(this.x + this.width / 2, this.y, '#ff8800', 2));
+        // Missile trail: spawn at the nozzle, directly behind the
+        // missile along its velocity direction (not the box top)
+        if (Math.random() < 0.7 * dt) {
+            const cx = this.x + this.width / 2;
+            const cy = this.y + this.height / 2;
+            const vlen = Math.hypot(this.speedX, this.speed) || 1;
+            const backX = -this.speedX / vlen;
+            const backY = -this.speed / vlen;
+            const nozzle = this.height / 2 + 3;
+            trails.push(getTrail(cx + backX * nozzle, cy + backY * nozzle, '#ff8800', 2.5));
+            if (Math.random() < 0.5) {
+                const smoke = nozzle + 7;
+                trails.push(getTrail(cx + backX * smoke, cy + backY * smoke, 'rgba(180,180,190,0.8)', 3.5));
+            }
         }
     }
 }
