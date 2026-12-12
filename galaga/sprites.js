@@ -373,3 +373,18 @@ const interceptorImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInter
 const commanderImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInsect(g, COMMANDER_PALETTE); });
 const eliteImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInsect(g, ELITE_PALETTE); });
 const enemyBossImg = makeSprite(180, 80, 3, g => drawBoss(g));
+
+// 白色剪影（受击闪白用）：把精灵图染成纯白，保留轮廓
+function makeSilhouette(sprite) {
+    const c = document.createElement('canvas');
+    c.width = sprite.width;
+    c.height = sprite.height;
+    const g = c.getContext('2d');
+    g.drawImage(sprite, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+}
+[playerImg, enemyImg, interceptorImg, commanderImg, eliteImg, enemyBossImg]
+    .forEach(s => { s.white = makeSilhouette(s); });

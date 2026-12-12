@@ -2,32 +2,145 @@
 // game.js - 游戏主循环、星空、初始化、输入处理
 // ============================================================
 
-// Starfield Background (Float32Array for CPU Cache Locality)
-const STAR_STRIDE = 4; // x, y, size, speed
+// ============================================================
+// 背景：星云（预渲染）+ 三层视差星空（闪烁 + 星芒）
+// ============================================================
+const STAR_STRIDE = 6; // x, y, size, speed, layer, twinklePhase
 const starsRaw = new Float32Array(STAR_COUNT * STAR_STRIDE);
 
 for (let i = 0; i < STAR_COUNT; i++) {
     const idx = i * STAR_STRIDE;
-    starsRaw[idx] = Math.random() * CANVAS_WIDTH;         // x
-    starsRaw[idx + 1] = Math.random() * CANVAS_HEIGHT;    // y
-    starsRaw[idx + 2] = Math.random() * STAR_SIZE_MAX;    // size
-    starsRaw[idx + 3] = Math.random() * STAR_SPEED_MAX + 1; // speed
+    const layer = i % 3; // 0 远 / 1 中 / 2 近
+    starsRaw[idx] = Math.random() * CANVAS_WIDTH;
+    starsRaw[idx + 1] = Math.random() * CANVAS_HEIGHT;
+    starsRaw[idx + 2] = [0.8, 1.4, 2.2][layer] * (0.7 + Math.random() * 0.6);
+    starsRaw[idx + 3] = [0.35, 0.8, 1.7][layer] * (0.8 + Math.random() * 0.5);
+    starsRaw[idx + 4] = layer;
+    starsRaw[idx + 5] = Math.random() * Math.PI * 2;
 }
 
 function updateStars(dt) {
     for (let i = 0; i < starsRaw.length; i += STAR_STRIDE) {
-        starsRaw[i + 1] += starsRaw[i + 3] * dt; // y += speed * dt
-        if (starsRaw[i + 1] > CANVAS_HEIGHT) {
-            starsRaw[i + 1] = 0; // reset y
+        starsRaw[i + 1] += starsRaw[i + 3] * dt;
+        if (starsRaw[i + 1] > CANVAS_HEIGHT + 4) {
+            starsRaw[i + 1] = -4;
+            starsRaw[i] = Math.random() * CANVAS_WIDTH;
         }
     }
 }
 
+// 星云背景：深空渐变 + 几团彩色光晕，色相随关卡变化，预渲染一次
+let nebulaCanvas = null;
+function renderNebula() {
+    nebulaCanvas = document.createElement('canvas');
+    nebulaCanvas.width = CANVAS_WIDTH;
+    nebulaCanvas.height = CANVAS_HEIGHT;
+    const g = nebulaCanvas.getContext('2d');
+    const hue = 225 + levelColorOffset;
+    const bg = g.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    bg.addColorStop(0, `hsl(${hue}, 55%, 7%)`);
+    bg.addColorStop(0.55, `hsl(${hue + 25}, 60%, 5%)`);
+    bg.addColorStop(1, `hsl(${hue - 15}, 50%, 4%)`);
+    g.fillStyle = bg;
+    g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    // 星云光晕（固定位置的伪随机团块）
+    const clouds = [
+        [130, 150, 230, 0], [470, 300, 260, 45], [240, 520, 280, -30],
+        [500, 660, 220, 70], [90, 720, 200, 20]
+    ];
+    clouds.forEach(c => {
+        const gr = g.createRadialGradient(c[0], c[1], 0, c[0], c[1], c[2]);
+        gr.addColorStop(0, `hsla(${hue + c[3]}, 80%, 42%, 0.20)`);
+        gr.addColorStop(0.6, `hsla(${hue + c[3]}, 75%, 32%, 0.09)`);
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    });
+}
+renderNebula();
+
+// 后期层：暗角 + 轻微扫描线（预渲染，每帧盖在最上面）
+const postCanvas = (() => {
+    const c = document.createElement('canvas');
+    c.width = CANVAS_WIDTH;
+    c.height = CANVAS_HEIGHT;
+    const g = c.getContext('2d');
+    const v = g.createRadialGradient(
+        CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, CANVAS_HEIGHT * 0.32,
+        CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, CANVAS_HEIGHT * 0.72);
+    v.addColorStop(0, 'rgba(0,0,0,0)');
+    v.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = v;
+    g.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    g.fillStyle = 'rgba(0,0,0,0.10)';
+    for (let y = 0; y < CANVAS_HEIGHT; y += 3) g.fillRect(0, y, CANVAS_WIDTH, 1);
+    return c;
+})();
+
 function drawStars() {
-    const starColor = `hsl(${180 + levelColorOffset}, 50%, 80%)`;
-    ctx.fillStyle = starColor;
+    if (nebulaCanvas) ctx.drawImage(nebulaCanvas, 0, 0);
+    const hue = 200 + levelColorOffset;
     for (let i = 0; i < starsRaw.length; i += STAR_STRIDE) {
-        ctx.fillRect(starsRaw[i], starsRaw[i + 1], starsRaw[i + 2], starsRaw[i + 2]);
+        const x = starsRaw[i], y = starsRaw[i + 1];
+        const size = starsRaw[i + 2], layer = starsRaw[i + 4];
+        const twinkle = 0.65 + 0.35 * Math.sin(gameTime / 320 + starsRaw[i + 5]);
+        ctx.globalAlpha = [0.45, 0.75, 1][layer] * twinkle;
+        ctx.fillStyle = `hsl(${hue + layer * 18}, 70%, ${78 + layer * 7}%)`;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fill();
+        // 近层星星加十字星芒
+        if (layer === 2) {
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = 0.8;
+            const r = size * 3.2 * twinkle;
+            ctx.beginPath();
+            ctx.moveTo(x - r, y); ctx.lineTo(x + r, y);
+            ctx.moveTo(x, y - r); ctx.lineTo(x, y + r);
+            ctx.stroke();
+        }
+    }
+    ctx.globalAlpha = 1;
+}
+
+// ============================================================
+// 得分飘字（+100 浮起淡出）
+// ============================================================
+let scorePopups = [];
+function addScorePopup(x, y, text, color) {
+    scorePopups.push({ x, y, text, color: color || '#fff', life: 1 });
+}
+function updateScorePopups(dt) {
+    for (let i = scorePopups.length - 1; i >= 0; i--) {
+        const p = scorePopups[i];
+        p.y -= 0.9 * dt;
+        p.life -= 0.018 * dt;
+        if (p.life <= 0) scorePopups.splice(i, 1);
+    }
+}
+function drawScorePopups() {
+    if (!scorePopups.length) return;
+    ctx.save();
+    ctx.font = 'bold 17px "SF Mono", Consolas, monospace';
+    ctx.textAlign = 'center';
+    scorePopups.forEach(p => {
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+    });
+    ctx.restore();
+}
+
+// HUD 得分滚动显示
+let displayedScore = 0;
+function updateScoreDisplay() {
+    if (displayedScore !== score) {
+        const diff = score - displayedScore;
+        displayedScore += Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) / 9));
+        if (Math.abs(score - displayedScore) < 1) displayedScore = score;
+        scoreEl.textContent = displayedScore;
     }
 }
 
@@ -70,8 +183,9 @@ function initEnemies() {
     // Trigger level title animation
     levelTitleTimer = LEVEL_TITLE_DURATION;
 
-    // Update star color for this level
+    // Update star/nebula color for this level
     levelColorOffset = (level - 1) * LEVEL_COLOR_OFFSET_PER_LEVEL;
+    renderNebula();
 
     if (level % 5 === 0) {
         // Boss Level
@@ -267,14 +381,21 @@ function update(dt) {
         levelTitleTimer -= dt * 16.67;
     }
     updateStars(dt);
+    updateScorePopups(dt);
+    updateScoreDisplay();
     handleCollisions();
 
     // Update Boss
     if (boss) {
         boss.update(dt);
         if (boss.state === 'dead') {
+            createExplosion(boss.x, boss.y + boss.yOffset, '#ffaa00', 4);
+            createExplosion(boss.x - 50, boss.y + boss.yOffset, '#ff5533', 2.5);
+            createExplosion(boss.x + 50, boss.y + boss.yOffset, '#ff5533', 2.5);
+            shakeDuration = 18;
+            shakeMagnitude = 7;
+            addScorePopup(boss.x, boss.y - 40, '+' + SCORE_BOSS_KILL, '#ffd34d');
             score += SCORE_BOSS_KILL;
-            scoreEl.textContent = score;
             if (score > highScore) {
                 highScore = score;
                 try {
@@ -294,7 +415,6 @@ function update(dt) {
     if (!boss && enemies.length === 0) {
         if (isChallengeStage && challengeEnemiesDefeated === challengeEnemiesTotal && challengeEnemiesTotal > 0) {
             score += SCORE_CHALLENGE_PERFECT;
-            scoreEl.textContent = score;
             challengePerfectTime = gameTime + 3000;
         }
         level++;
@@ -325,8 +445,12 @@ function draw() {
     enemies.forEach(e => e.draw());
     if (boss) boss.draw();
     particles.forEach(p => p.draw());
+    drawScorePopups();
 
     ctx.restore();
+
+    // 后期层：暗角 + 扫描线
+    ctx.drawImage(postCanvas, 0, 0);
 
     // Draw Boss Warning
     if (boss && boss.state === 'entering') {
@@ -424,6 +548,8 @@ function startGame() {
     try {
         gameActive = true;
         score = 0;
+        displayedScore = 0;
+        scorePopups = [];
         level = 1;
         scoreEl.textContent = score;
         levelEl.textContent = level;
@@ -557,3 +683,27 @@ startBtn.addEventListener('click', () => {
     resize();
     startGame();
 });
+
+// 开始界面敌机图鉴：把代码绘制的精灵画进图鉴小画布
+(function fillGallery() {
+    const items = [
+        ['gallery-drone', enemyImg],
+        ['gallery-interceptor', interceptorImg],
+        ['gallery-commander', commanderImg],
+        ['gallery-elite', eliteImg],
+        ['gallery-boss', enemyBossImg],
+        ['gallery-player', playerImg]
+    ];
+    items.forEach(([id, sprite]) => {
+        const c = document.getElementById(id);
+        if (!c || !sprite) return;
+        const g = c.getContext('2d');
+        // 敌机在游戏里是倒着飞的，图鉴里也倒过来展示
+        if (id !== 'gallery-player') {
+            g.translate(c.width / 2, c.height / 2);
+            g.rotate(Math.PI);
+            g.translate(-c.width / 2, -c.height / 2);
+        }
+        g.drawImage(sprite, 0, 0, c.width, c.height);
+    });
+})();

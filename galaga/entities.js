@@ -20,7 +20,27 @@ class Player {
     draw() {
         ctx.save();
 
-        ctx.drawImage(playerImg, this.x, this.y, this.width, this.height);
+        // 移动倾斜（banking）：按水平速度侧倾，平滑过渡
+        const targetTilt = (this.dx / this.speed) * 0.22;
+        this.tilt = (this.tilt || 0) + (targetTilt - (this.tilt || 0)) * 0.18;
+        ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+        ctx.rotate(this.tilt);
+        ctx.translate(-this.width / 2, -this.height / 2);
+
+        // 引擎尾焰（长度抖动）
+        const flameLen = 14 + Math.sin(gameTime / 45) * 4 + Math.random() * 5;
+        const flame = ctx.createLinearGradient(0, this.height - 6, 0, this.height + flameLen);
+        flame.addColorStop(0, 'rgba(220,250,255,0.95)');
+        flame.addColorStop(0.4, 'rgba(80,210,255,0.75)');
+        flame.addColorStop(1, 'rgba(0,120,255,0)');
+        ctx.fillStyle = flame;
+        ctx.beginPath();
+        ctx.moveTo(this.width / 2 - 7, this.height - 6);
+        ctx.quadraticCurveTo(this.width / 2, this.height + flameLen, this.width / 2 + 7, this.height - 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.drawImage(playerImg, 0, 0, this.width, this.height);
 
         // Shield Effect (Stackable)
         if (this.shieldLevel > 0) {
@@ -35,7 +55,7 @@ class Player {
                 ctx.beginPath();
                 // Draw slightly pulsating concentric rings
                 const pulse = Math.sin(gameTime / 200 + i) * 3;
-                ctx.arc(this.x + this.width / 2, this.y + this.height / 2, this.width * 0.55 + i * 2 + pulse, 0, Math.PI * 2);
+                ctx.arc(this.width / 2, this.height / 2, this.width * 0.55 + i * 2 + pulse, 0, Math.PI * 2);
                 ctx.stroke();
             }
         }
@@ -84,8 +104,23 @@ class Projectile {
     }
 
     draw() {
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(this.x, this.y, this.width, this.height);
+        const cx = this.x + this.width / 2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        // 外层辉光拖尾
+        const trail = ctx.createLinearGradient(0, this.y, 0, this.y + this.height + 16);
+        trail.addColorStop(0, 'rgba(140,240,255,0.85)');
+        trail.addColorStop(1, 'rgba(0,140,255,0)');
+        ctx.fillStyle = trail;
+        ctx.beginPath();
+        ctx.ellipse(cx, this.y + this.height / 2 + 6, 4.5, this.height / 2 + 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 光束芯（圆头）
+        ctx.fillStyle = '#eaffff';
+        ctx.beginPath();
+        ctx.ellipse(cx, this.y + this.height / 2, 2, this.height / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
     }
 
     update(dt) {
@@ -108,8 +143,26 @@ class EnemyProjectile {
     }
 
     draw() {
-        ctx.fillStyle = '#ff0000';
-        ctx.fillRect(this.x, this.y, this.width, this.height);
+        const cx = this.x + this.width / 2;
+        const cy = this.y + this.height / 2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, 13);
+        gr.addColorStop(0, 'rgba(255,200,160,0.95)');
+        gr.addColorStop(0.35, 'rgba(255,60,40,0.8)');
+        gr.addColorStop(1, 'rgba(255,0,0,0)');
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 7, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 水滴芯（上尖下圆，朝玩家方向）
+        ctx.fillStyle = '#ffe9d9';
+        ctx.beginPath();
+        ctx.moveTo(cx, this.y - 2);
+        ctx.quadraticCurveTo(cx + 3.2, cy + 2, cx, this.y + this.height);
+        ctx.quadraticCurveTo(cx - 3.2, cy + 2, cx, this.y - 2);
+        ctx.fill();
+        ctx.restore();
     }
 
     update(dt) {
@@ -328,11 +381,10 @@ class Enemy {
 
         ctx.drawImage(img, -this.width / 2, -this.height / 2, this.width, this.height);
 
-        // Hit flash overlay
-        if (this.hitFlashTimer > 0) {
-            ctx.globalAlpha = this.hitFlashTimer / 100;
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+        // Hit flash: white silhouette of the ship itself
+        if (this.hitFlashTimer > 0 && img.white) {
+            ctx.globalAlpha = Math.min(this.hitFlashTimer / 100, 1) * 0.9;
+            ctx.drawImage(img.white, -this.width / 2, -this.height / 2, this.width, this.height);
             ctx.globalAlpha = 1;
         }
 
