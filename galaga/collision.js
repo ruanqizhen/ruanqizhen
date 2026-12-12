@@ -3,9 +3,28 @@
 // ============================================================
 
 function createExplosion(x, y, color, scale = 1) {
-    const count = Math.floor(15 * scale);
-    for (let i = 0; i < count; i++) {
-        particles.push(getParticle(x, y, color, scale));
+    // 闪光 + 冲击波环 + 多色火花 + 碎片 + 余烬
+    particles.push(getParticle(x, y, color, scale, 'flash'));
+    particles.push(getParticle(x, y, color, scale, 'ring'));
+    const sparkColors = [color, '#ffffff', '#ffd34d', '#ff8c1a'];
+    const sparks = Math.floor(14 * scale);
+    for (let i = 0; i < sparks; i++) {
+        particles.push(getParticle(x, y, sparkColors[i % sparkColors.length], scale, 'spark'));
+    }
+    const debris = Math.floor(7 * scale);
+    for (let i = 0; i < debris; i++) {
+        particles.push(getParticle(x, y, color, scale, 'debris'));
+    }
+    const embers = Math.floor(10 * scale);
+    for (let i = 0; i < embers; i++) {
+        particles.push(getParticle(x, y, color, scale, 'dot'));
+    }
+}
+
+// 受击小火花（不击毁时）
+function createHitSparks(x, y, color) {
+    for (let i = 0; i < 5; i++) {
+        particles.push(getParticle(x, y, i % 2 ? '#ffffff' : color, 0.7, 'spark'));
     }
 }
 
@@ -32,6 +51,7 @@ function handleCollisions() {
                         createExplosion(e.x + e.width / 2, e.y + e.height / 2, '#0000ff', 1.5);
                     } else {
                         e.hitFlashTimer = 100; // Visual feedback for non-lethal shield hit
+                        createHitSparks(p.x + p.width / 2, p.y, '#00d4ff');
                     }
                 } else {
                     e.health--;
@@ -40,6 +60,7 @@ function handleCollisions() {
                         const config = ENEMY_CONFIG[e.type] || ENEMY_CONFIG[1];
                         createExplosion(e.x + e.width / 2, e.y + e.height / 2, config.color, config.scale);
                         score += e.points;
+                        addScorePopup(e.x + e.width / 2, e.y, '+' + e.points, config.color);
 
                         if (isChallengeStage) {
                             challengeEnemiesDefeated++;
@@ -65,14 +86,11 @@ function handleCollisions() {
                     } else {
                         // Visual feedback for non-lethal hit
                         e.hitFlashTimer = 100;
+                        createHitSparks(p.x + p.width / 2, p.y, '#ffd34d');
                     }
                 }
 
                 p._remove = true; // Mark projectile for removal
-                if (uiCache.score !== score) {
-                    uiCache.score = score;
-                    scoreEl.textContent = score;
-                }
                 break; // This projectile is consumed
             }
         }
@@ -96,10 +114,7 @@ function handleCollisions() {
                         createExplosion(boss.x + part.offsetX, boss.y + boss.yOffset + part.offsetY, '#ffaa00', 1.5);
                         playSound('explosion');
                         score += SCORE_BOSS_PART;
-                        if (uiCache.score !== score) {
-                            uiCache.score = score;
-                            scoreEl.textContent = score;
-                        }
+                        addScorePopup(boss.x + part.offsetX, boss.y + boss.yOffset + part.offsetY - 20, '+' + SCORE_BOSS_PART, '#ffaa00');
 
                         // Check if all parts are destroyed
                         if (boss.parts.every(bp => !bp.active)) {
@@ -136,10 +151,7 @@ function handleCollisions() {
                         createExplosion(ep.x + ep.width / 2, ep.y + ep.height / 2, '#ff8800', 0.8);
                         playSound('explosion');
                         score += 50;
-                        if (uiCache.score !== score) {
-                            uiCache.score = score;
-                            scoreEl.textContent = score;
-                        }
+                        addScorePopup(ep.x + ep.width / 2, ep.y, '+50', '#ff8800');
                         break;
                     }
                 }

@@ -54,6 +54,7 @@
             text-transform: uppercase;
             letter-spacing: 2px;
             font-weight: bold;
+            font-family: "SF Mono", Consolas, "Courier New", monospace;
             text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
         }
 
@@ -185,4 +186,34 @@
         #buff-shield .buff-tag {
             background: #00d4ff;
             box-shadow: 0 0 10px #00d4ff;
+        }
+        /* 开始界面敌机图鉴 */
+        .gallery {
+            display: flex;
+            gap: 18px;
+            align-items: flex-end;
+            margin: 26px 0 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 540px;
+        }
+
+        .gallery-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.78rem;
+            color: #aab4c0;
+            letter-spacing: 1px;
+        }
+
+        .gallery-item canvas {
+            filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.35));
+        }
+
+        .gallery-item b {
+            color: var(--primary-glow);
+            font-family: "SF Mono", Consolas, "Courier New", monospace;
+            font-size: 0.85rem;
         }
