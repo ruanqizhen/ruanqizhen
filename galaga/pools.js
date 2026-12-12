@@ -8,10 +8,10 @@ const projectilePool = [];
 const enemyProjectilePool = [];
 const trackingMissilePool = [];
 
-function getParticle(x, y, color, scale) {
+function getParticle(x, y, color, scale, type) {
     let p = particlePool.pop();
-    if (p) { p.reset(x, y, color, scale); return p; }
-    return new Particle(x, y, color, scale);
+    if (p) { p.reset(x, y, color, scale, type); return p; }
+    return new Particle(x, y, color, scale, type);
 }
 
 function recycleParticle(p) {
