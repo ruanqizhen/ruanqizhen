@@ -20,12 +20,7 @@ class Player {
     draw() {
         ctx.save();
 
-        if (playerImg.complete) {
-            ctx.drawImage(playerImg, this.x, this.y, this.width, this.height);
-        } else {
-            ctx.fillStyle = '#00d4ff';
-            ctx.fillRect(this.x, this.y, this.width, this.height);
-        }
+        ctx.drawImage(playerImg, this.x, this.y, this.width, this.height);
 
         // Shield Effect (Stackable)
         if (this.shieldLevel > 0) {
@@ -331,12 +326,7 @@ class Enemy {
         ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
         ctx.rotate(Math.PI); // Rotate 180 degrees (head down)
 
-        if (img.complete) {
-            ctx.drawImage(img, -this.width / 2, -this.height / 2, this.width, this.height);
-        } else {
-            ctx.fillStyle = config.color;
-            ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-        }
+        ctx.drawImage(img, -this.width / 2, -this.height / 2, this.width, this.height);
 
         // Hit flash overlay
         if (this.hitFlashTimer > 0) {
@@ -501,14 +491,12 @@ class Boss {
         ctx.save();
         ctx.translate(this.x, this.y + this.yOffset);
 
-        // Draw giant Boss Image
-        if (enemyBossImg.complete) {
-            // Slight pulsing glow for the boss
-            ctx.shadowBlur = 30;
-            ctx.shadowColor = `rgba(255, 0, 0, ${0.5 + Math.sin(gameTime / 200) * 0.5})`;
-            ctx.drawImage(enemyBossImg, -this.width / 2, -this.height / 2, this.width, this.height);
-            ctx.shadowColor = 'transparent';
-        }
+        // Draw giant Boss sprite (code-drawn in sprites.js)
+        // Slight pulsing glow for the boss
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = `rgba(255, 0, 0, ${0.5 + Math.sin(gameTime / 200) * 0.5})`;
+        ctx.drawImage(enemyBossImg, -this.width / 2, -this.height / 2, this.width, this.height);
+        ctx.shadowColor = 'transparent';
 
         // Draw Health Bars over Parts
         this.parts.forEach(p => {
