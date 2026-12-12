@@ -78,15 +78,8 @@ const POWERUP_HEIGHT = 30;
 const ENEMY_WIDTH = 40;
 const ENEMY_HEIGHT = 40;
 
-// Enemy images (loaded before ENEMY_CONFIG so they can be referenced)
-const enemyImg = new Image();
-enemyImg.src = './enemy_drone.png';
-const interceptorImg = new Image();
-interceptorImg.src = './enemy_interceptor.png';
-const commanderImg = new Image();
-commanderImg.src = './enemy_commander.png';
-const eliteImg = new Image(); // Can reuse commander or have a new one. Recolor fallback handles it if missing.
-eliteImg.src = './enemy_elite.png';
+// Enemy sprites are drawn in code in sprites.js (enemyImg, interceptorImg,
+// commanderImg, eliteImg), loaded before this file.
 
 // Config mapping for enemy types (data-driven: add new enemy types here)
 const ENEMY_CONFIG = {
@@ -209,11 +202,5 @@ let shakeMagnitude = 0;
 let trails = [];
 let levelColorOffset = 0; // For dynamic background
 
-// Assets
-const playerImg = new Image();
-playerImg.src = './player_ship.png';
-
-// (Enemy images are now loaded above with ENEMY_CONFIG)
-
-const enemyBossImg = new Image();
-enemyBossImg.src = 'enemy_boss.png';
+// Player and Boss sprites (playerImg, enemyBossImg) are also code-drawn
+// in sprites.js. No image assets are loaded at all.
