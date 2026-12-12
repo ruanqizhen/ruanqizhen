@@ -537,11 +537,15 @@ class Boss {
 
         this.attackTimer = BOSS_ATTACK_COOLDOWN_BASE;
         // 外观轮换：第 5/10/15/20 关依次是血翼恶魔/寒霜巨蛾/毒焰君主/虚空紫皇
-        this.variantIndex = (Math.max(1, Math.floor(level / 5)) - 1) % BOSS_VARIANTS.length;
+        const appearance = Math.max(1, Math.floor(level / 5)); // 第几次出现
+        this.variantIndex = (appearance - 1) % BOSS_VARIANTS.length;
         this.variant = BOSS_VARIANTS[this.variantIndex];
         this.sprite = bossImgs[this.variantIndex];
-        // 每种 Boss 以不同弹幕开场：0 散射 1 瞄准 2 圆环 3 螺旋 4 扇扫 5 弹雨
-        this.attackState = this.variantIndex;
+        // 弹幕逐步解锁：第一个 Boss 只有 3 种，之后每次多一种，封顶 6 种
+        // 0 散射 1 瞄准 2 圆环 3 螺旋 4 扇扫 5 弹雨
+        this.patternCount = Math.min(3 + appearance - 1, 6);
+        // 每种 Boss 以不同弹幕开场（firePattern 先自增，所以这里减一）
+        this.attackState = (this.variantIndex % this.patternCount) - 1;
 
         this.parts = [
             { id: 'left_wing', offsetX: -BOSS_PART_WING_OFFSET_X, offsetY: BOSS_PART_WING_OFFSET_Y, width: BOSS_PART_WING_WIDTH, height: BOSS_PART_WING_HEIGHT, health: BOSS_PART_WING_HEALTH_BASE + level * 5, maxHealth: BOSS_PART_WING_HEALTH_BASE + level * 5, active: true },
@@ -675,7 +679,7 @@ class Boss {
     }
 
     firePattern() {
-        this.attackState = (this.attackState + 1) % 6;
+        this.attackState = (this.attackState + 1) % this.patternCount;
         this.attackTimer = BOSS_ATTACK_COOLDOWN_BASE - Math.min(level * BOSS_ATTACK_COOLDOWN_LEVEL_REDUCTION, 60);
 
         const core = this.parts.find(p => p.id === 'core');
