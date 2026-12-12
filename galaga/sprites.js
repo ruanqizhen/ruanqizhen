@@ -298,70 +298,104 @@ const COMMANDER_PALETTE = {
 // ------------------------------------------------------------
 // Boss：红翼双头恶魔（180x80，蝠翼膜 + 分指翼脉）
 // ------------------------------------------------------------
-function drawBoss(g) {
+function drawBoss(g, pal) {
     const cx = 90;
     mirrored(g, cx, () => {
         // 蝠翼膜：上缘长尖，下缘波浪扇贝
         path(g, [[102, 28], [138, 12, 164, 8, 179, 12], [166, 24], [174, 32], [158, 38],
                  [166, 48], [148, 52], [150, 62], [128, 58], [106, 50]],
-            grad(g, 102, 28, 179, 30, [[0, '#6e121c'], [0.55, '#b3242e'], [1, '#d93a32']]),
-            '#3d080e', 1.5);
+            grad(g, 102, 28, 179, 30, [[0, pal.wing[0]], [0.55, pal.wing[1]], [1, pal.wing[2]]]),
+            pal.wingEdge, 1.5);
         // 分指翼脉（从肩部放射）
-        line(g, [[105, 32], [142, 18, 175, 13]], 'rgba(61,8,14,0.7)', 1.4);
-        line(g, [[105, 38], [140, 34, 170, 34]], 'rgba(61,8,14,0.6)', 1.3);
-        line(g, [[105, 44], [134, 48, 160, 52]], 'rgba(61,8,14,0.6)', 1.2);
-        line(g, [[106, 48], [126, 54, 146, 60]], 'rgba(61,8,14,0.5)', 1.1);
+        line(g, [[105, 32], [142, 18, 175, 13]], pal.vein, 1.4);
+        line(g, [[105, 38], [140, 34, 170, 34]], pal.vein, 1.3);
+        line(g, [[105, 44], [134, 48, 160, 52]], pal.vein, 1.2);
+        line(g, [[106, 48], [126, 54, 146, 60]], pal.vein, 1.1);
         // 爪腿（粗壮弯曲，尖端向下）
         [[[104, 48], [124, 62], [118, 77]], [[98, 52], [110, 66], [102, 79]],
          [[112, 44], [136, 56], [134, 72]]].forEach(l => {
             path(g, [l[0], [l[1][0], l[1][1], l[2][0], l[2][1]],
                      [l[2][0] - 4, l[2][1] - 2], [l[1][0] - 6, l[1][1] - 4, l[0][0] - 3, l[0][1] + 2]],
-                grad(g, l[0][0], l[0][1], l[2][0], l[2][1], [[0, '#5a3d3d'], [1, '#241619']]),
+                grad(g, l[0][0], l[0][1], l[2][0], l[2][1], [[0, pal.leg[0]], [1, pal.leg[1]]]),
                 '#12090b', 1.2);
         });
         // 头：弯角 + 眉脊 + 绿眼 + 红口獠牙
-        line(g, [[115, 20], [106, 8, 114, 2]], '#8a6a4a', 4);
-        line(g, [[132, 20], [141, 8, 133, 2]], '#8a6a4a', 4);
+        line(g, [[115, 20], [106, 8, 114, 2]], pal.horn, 4);
+        line(g, [[132, 20], [141, 8, 133, 2]], pal.horn, 4);
         path(g, [[123, 13], [134, 17, 137, 27, 133, 36], [128, 41, 118, 41, 113, 36],
                  [109, 27, 112, 17, 123, 13]],
-            grad(g, 109, 13, 137, 41, [[0, '#8a6a52'], [0.55, '#4a3436'], [1, '#1e1214']]),
+            grad(g, 109, 13, 137, 41, [[0, pal.head[0]], [0.55, pal.head[1]], [1, pal.head[2]]]),
             '#12090b', 1.4);
         // 眉脊
         line(g, [[113, 23], [120, 21]], '#2a1a1c', 2.6);
         line(g, [[126, 21], [133, 23]], '#2a1a1c', 2.6);
-        glow(g, 117.5, 27, 5.5, 'rgba(140,255,90,0.95)', 'rgba(60,220,40,0)');
-        glow(g, 128.5, 27, 5.5, 'rgba(140,255,90,0.95)', 'rgba(60,220,40,0)');
-        ellipse(g, 117.5, 27, 1.9, 1.9, '#e2ffb8');
-        ellipse(g, 128.5, 27, 1.9, 1.9, '#e2ffb8');
+        glow(g, 117.5, 27, 5.5, pal.eyeGlow, pal.eyeFade);
+        glow(g, 128.5, 27, 5.5, pal.eyeGlow, pal.eyeFade);
+        ellipse(g, 117.5, 27, 1.9, 1.9, pal.eyeCore);
+        ellipse(g, 128.5, 27, 1.9, 1.9, pal.eyeCore);
         // 红口与獠牙
-        path(g, [[114, 34], [123, 38, 132, 34, 132, 34], [123, 40, 114, 34, 114, 34]], '#c41616');
-        glow(g, 123, 36, 7.5, 'rgba(255,60,40,0.55)', 'rgba(255,0,0,0)');
+        path(g, [[114, 34], [123, 38, 132, 34, 132, 34], [123, 40, 114, 34, 114, 34]], pal.mouth);
+        glow(g, 123, 36, 7.5, pal.mouthGlow, pal.eyeFade);
         path(g, [[117, 35.5], [119, 35.5], [118, 38.5]], '#f2e8d8');
         path(g, [[127, 35.5], [129, 35.5], [128, 38.5]], '#f2e8d8');
     });
     // 中央躯干
     path(g, [[90, 4], [99, 17, 105, 32, 104, 48], [101, 63, 96, 71, 90, 75],
              [84, 71, 79, 63, 76, 48], [75, 32, 81, 17, 90, 4]],
-        grad(g, 75, 4, 105, 75, [[0, '#6b4a44'], [0.5, '#382628'], [1, '#140b0d']]),
+        grad(g, 75, 4, 105, 75, [[0, pal.body[0]], [0.5, pal.body[1]], [1, pal.body[2]]]),
         '#0f0709', 1.5);
     // 胸甲分节
     [24, 34, 44, 54].forEach(y => {
         line(g, [[90 - (y < 40 ? 12 : 10), y], [90, y + 4.5, 90 + (y < 40 ? 12 : 10), y]],
-            'rgba(215,170,145,0.4)', 1.3);
+            pal.seam, 1.3);
     });
-    line(g, [[90, 10], [90, 62]], 'rgba(215,170,145,0.3)', 1.2);
+    line(g, [[90, 10], [90, 62]], pal.seam, 1.2);
     // 肩刺
     mirrored(g, cx, () => {
-        path(g, [[100, 20], [114, 11], [105, 29]], '#4a3436', '#0f0709', 1.2);
-        path(g, [[102, 35], [116, 30], [105, 44]], '#4a3436', '#0f0709', 1.2);
+        path(g, [[100, 20], [114, 11], [105, 29]], pal.head[1], '#0f0709', 1.2);
+        path(g, [[102, 35], [116, 30], [105, 44]], pal.head[1], '#0f0709', 1.2);
     });
     // 底部三颗绿宝石
     [[74, 66], [90, 70], [106, 66]].forEach(p => {
-        glow(g, p[0], p[1], 9.5, 'rgba(140,255,90,0.9)', 'rgba(50,220,40,0)');
+        glow(g, p[0], p[1], 9.5, pal.eyeGlow, pal.eyeFade);
         path(g, [[p[0], p[1] - 6.5], [p[0] + 4.2, p[1]], [p[0], p[1] + 7.5], [p[0] - 4.2, p[1]]],
-            grad(g, p[0], p[1] - 6, p[0], p[1] + 7, [[0, '#eaffc9'], [1, '#2fb81a']]),
-            '#1d7a0e', 1);
+            grad(g, p[0], p[1] - 6, p[0], p[1] + 7, [[0, pal.gem[0]], [1, pal.gem[1]]]),
+            pal.gemEdge, 1);
     });
+
+    // 变体专属装饰
+    if (pal.feature === 'frost') {
+        // 翼尖与头顶的冰晶
+        mirrored(g, cx, () => {
+            [[170, 14, 16], [150, 8, 12], [123, 6, 11]].forEach(c => {
+                path(g, [[c[0] - 4, c[1] + 6], [c[0], c[1] - c[2]], [c[0] + 4, c[1] + 6]],
+                    'rgba(170,235,255,0.85)', 'rgba(90,180,230,0.9)', 1);
+            });
+        });
+    } else if (pal.feature === 'toxic') {
+        // 背部毒刺 + 爪尖毒液滴
+        mirrored(g, cx, () => {
+            [[104, 26], [112, 38], [106, 50]].forEach(p => {
+                path(g, [[p[0], p[1]], [p[0] + 13, p[1] - 7], [p[0] + 3, p[1] + 6]],
+                    '#3d5a16', '#16240a', 1);
+            });
+            [[118, 79], [102, 81], [134, 74]].forEach(p => {
+                glow(g, p[0], p[1], 5, 'rgba(170,255,60,0.8)', 'rgba(120,220,0,0)');
+                ellipse(g, p[0], p[1], 1.8, 2.6, '#c6ff5e');
+            });
+        });
+    } else if (pal.feature === 'void') {
+        // 双头王冠刺 + 翼面星屑
+        mirrored(g, cx, () => {
+            [[114, 12], [123, 8], [132, 12]].forEach(p => {
+                path(g, [[p[0] - 3.5, p[1] + 4], [p[0], p[1] - 8], [p[0] + 3.5, p[1] + 4]],
+                    '#c9a6ff', '#4a2a7a', 1);
+            });
+            [[140, 24], [158, 36], [130, 44], [166, 20], [146, 52]].forEach(p => {
+                ellipse(g, p[0], p[1], 1.5, 1.5, 'rgba(255,220,255,0.95)');
+            });
+        });
+    }
 }
 
 // ------------------------------------------------------------
@@ -372,7 +406,59 @@ const enemyImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawDrone(g); }
 const interceptorImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInterceptor(g); });
 const commanderImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInsect(g, COMMANDER_PALETTE); });
 const eliteImg = makeSprite(40, 40, 5, g => { g.scale(0.4, 0.4); drawInsect(g, ELITE_PALETTE); });
-const enemyBossImg = makeSprite(180, 80, 3, g => drawBoss(g));
+// Boss 四种外观，每次出现轮换（第 5/10/15/20 关依次登场）
+const BOSS_VARIANTS = [
+    {
+        name: '血翼恶魔', feature: 'blood',
+        wing: ['#6e121c', '#b3242e', '#d93a32'], wingEdge: '#3d080e', vein: 'rgba(61,8,14,0.65)',
+        leg: ['#5a3d3d', '#241619'], horn: '#8a6a4a',
+        head: ['#8a6a52', '#4a3436', '#1e1214'], body: ['#6b4a44', '#382628', '#140b0d'],
+        seam: 'rgba(215,170,145,0.4)',
+        eyeGlow: 'rgba(140,255,90,0.95)', eyeFade: 'rgba(60,220,40,0)', eyeCore: '#e2ffb8',
+        mouth: '#c41616', mouthGlow: 'rgba(255,60,40,0.55)',
+        gem: ['#eaffc9', '#2fb81a'], gemEdge: '#1d7a0e',
+        glowRgb: '255, 0, 0',
+        bullet: ['rgba(255,200,160,0.95)', 'rgba(255,60,40,0.8)', 'rgba(255,0,0,0)']
+    },
+    {
+        name: '寒霜巨蛾', feature: 'frost',
+        wing: ['#123a5e', '#1f6fa8', '#5ec8e8'], wingEdge: '#0a2438', vein: 'rgba(10,36,56,0.65)',
+        leg: ['#3d5a6e', '#16222c'], horn: '#cfe8f2',
+        head: ['#b8d4e2', '#4a6a7e', '#1c2c38'], body: ['#5e7e92', '#2c4252', '#101c26'],
+        seam: 'rgba(190,230,250,0.45)',
+        eyeGlow: 'rgba(120,220,255,0.95)', eyeFade: 'rgba(40,160,255,0)', eyeCore: '#e8fbff',
+        mouth: '#1a7ab8', mouthGlow: 'rgba(60,190,255,0.55)',
+        gem: ['#eafcff', '#1a9ad8'], gemEdge: '#0e5a80',
+        glowRgb: '60, 190, 255',
+        bullet: ['rgba(220,250,255,0.95)', 'rgba(70,190,255,0.8)', 'rgba(0,120,255,0)']
+    },
+    {
+        name: '毒焰君主', feature: 'toxic',
+        wing: ['#2e4a0e', '#5a8a16', '#a8d81e'], wingEdge: '#1a2c08', vein: 'rgba(26,44,8,0.65)',
+        leg: ['#4a5a2e', '#1e2612'], horn: '#d8c86a',
+        head: ['#a8b86a', '#4e5e2e', '#222e12'], body: ['#6e7e44', '#38441e', '#161e0a'],
+        seam: 'rgba(220,240,160,0.4)',
+        eyeGlow: 'rgba(255,230,90,0.95)', eyeFade: 'rgba(240,200,0,0)', eyeCore: '#fff8c9',
+        mouth: '#8ab81a', mouthGlow: 'rgba(170,255,60,0.55)',
+        gem: ['#f4ffc9', '#7ab81a'], gemEdge: '#4a700e',
+        glowRgb: '150, 230, 40',
+        bullet: ['rgba(250,255,200,0.95)', 'rgba(170,230,50,0.8)', 'rgba(100,180,0,0)']
+    },
+    {
+        name: '虚空紫皇', feature: 'void',
+        wing: ['#34125e', '#6a24a8', '#a83ad9'], wingEdge: '#1e0838', vein: 'rgba(30,8,56,0.65)',
+        leg: ['#4a3d5e', '#1e162c'], horn: '#c9a6ff',
+        head: ['#9a7ab8', '#4e346e', '#221238'], body: ['#6a4a8a', '#3a2452', '#180e2c'],
+        seam: 'rgba(220,190,250,0.42)',
+        eyeGlow: 'rgba(255,120,230,0.95)', eyeFade: 'rgba(230,40,200,0)', eyeCore: '#ffe2fa',
+        mouth: '#b81a9a', mouthGlow: 'rgba(255,60,220,0.55)',
+        gem: ['#ffeaff', '#b81ad8'], gemEdge: '#700e80',
+        glowRgb: '200, 60, 255',
+        bullet: ['rgba(255,220,250,0.95)', 'rgba(230,80,230,0.8)', 'rgba(160,0,200,0)']
+    }
+];
+const bossImgs = BOSS_VARIANTS.map(pal => makeSprite(180, 80, 3, g => drawBoss(g, pal)));
+const enemyBossImg = bossImgs[0];
 
 // 白色剪影（受击闪白用）：把精灵图染成纯白，保留轮廓
 function makeSilhouette(sprite) {
@@ -386,5 +472,5 @@ function makeSilhouette(sprite) {
     g.fillRect(0, 0, c.width, c.height);
     return c;
 }
-[playerImg, enemyImg, interceptorImg, commanderImg, eliteImg, enemyBossImg]
+[playerImg, enemyImg, interceptorImg, commanderImg, eliteImg, ...bossImgs]
     .forEach(s => { s.white = makeSilhouette(s); });

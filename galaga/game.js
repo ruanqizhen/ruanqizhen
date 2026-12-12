@@ -330,7 +330,8 @@ function update(dt) {
 
     for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
         enemyProjectiles[i].update(dt);
-        if (enemyProjectiles[i].y > CANVAS_HEIGHT) {
+        const ep = enemyProjectiles[i];
+        if (ep.y > CANVAS_HEIGHT + 30 || ep.y < -40 || ep.x < -40 || ep.x > CANVAS_WIDTH + 40) {
             recycleEnemyProjectile(enemyProjectiles[i]);
             enemyProjectiles.splice(i, 1);
         }
@@ -461,7 +462,7 @@ function draw() {
         ctx.globalAlpha = 0.5 + Math.sin(gameTime / 150) * 0.5; // fast pulse
         ctx.fillText('警告', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
         ctx.font = '30px Inter';
-        ctx.fillText('探测到巨型能量源', CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
+        ctx.fillText('探测到巨型能量源 · ' + boss.variant.name, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 50);
         ctx.restore();
     }
 
