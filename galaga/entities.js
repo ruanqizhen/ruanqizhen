@@ -540,8 +540,14 @@ class Boss {
         this.variantIndex = (Math.max(1, Math.floor(level / 5)) - 1) % BOSS_VARIANTS.length;
         this.variant = BOSS_VARIANTS[this.variantIndex];
         this.sprite = bossImgs[this.variantIndex];
-        // 每种 Boss 以不同弹幕开场：0 散射 1 瞄准 2 圆环 3 螺旋 4 扇扫 5 弹雨
-        this.attackState = this.variantIndex;
+        // 弹幕随 Boss 阶数解锁递增：第 5 关只有最初 3 种
+        // （散射/瞄准/圆环），第 10 关加螺旋，15 关加扇扫，
+        // 20 关起 6 种全开（含弹雨）。子弹速度也随阶数提升。
+        this.bossTier = Math.max(1, Math.floor(level / 5));
+        this.patternCount = Math.min(2 + this.bossTier, 6);
+        this.bulletSpeedMul = 1 + Math.min(this.bossTier - 1, 5) * 0.08;
+        // 每种 Boss 以不同弹幕开场（在已解锁范围内）
+        this.attackState = this.variantIndex % this.patternCount;
 
         this.parts = [
             { id: 'left_wing', offsetX: -BOSS_PART_WING_OFFSET_X, offsetY: BOSS_PART_WING_OFFSET_Y, width: BOSS_PART_WING_WIDTH, height: BOSS_PART_WING_HEIGHT, health: BOSS_PART_WING_HEALTH_BASE + level * 5, maxHealth: BOSS_PART_WING_HEALTH_BASE + level * 5, active: true },
@@ -667,15 +673,15 @@ class Boss {
     // 发一颗带变体染色的 Boss 子弹
     bossBullet(x, y, speedX, speedY) {
         const ep = getEnemyProjectile(x, y);
-        ep.speedX = speedX;
-        ep.speed = speedY;
+        ep.speedX = speedX * this.bulletSpeedMul;
+        ep.speed = speedY * this.bulletSpeedMul;
         ep.tint = this.variant.bullet;
         enemyProjectiles.push(ep);
         return ep;
     }
 
     firePattern() {
-        this.attackState = (this.attackState + 1) % 6;
+        this.attackState = (this.attackState + 1) % this.patternCount;
         this.attackTimer = BOSS_ATTACK_COOLDOWN_BASE - Math.min(level * BOSS_ATTACK_COOLDOWN_LEVEL_REDUCTION, 60);
 
         const core = this.parts.find(p => p.id === 'core');
@@ -684,7 +690,7 @@ class Boss {
 
         if (this.attackState === 0 && core.active) {
             // Spread (Dense Double Wave)
-            const numBullets = BOSS_ATTACK_SPREAD_BULLETS;
+            const numBullets = BOSS_ATTACK_SPREAD_BULLETS + Math.min(this.bossTier - 1, 4);
             for (let w = 0; w < 2; w++) { // Two waves
                 for (let i = 0; i < numBullets; i++) {
                     const delay = w * BOSS_ATTACK_SPREAD_WAVE_DELAY * 16.67;
@@ -726,7 +732,7 @@ class Boss {
             });
         } else if (this.attackState === 2 && core.active) {
             // Circle Wave (Dense 360) and Spawn Minions
-            const bullets = BOSS_ATTACK_CIRCLE_BULLETS;
+            const bullets = BOSS_ATTACK_CIRCLE_BULLETS + Math.min(this.bossTier - 1, 4) * 2;
             for (let i = 0; i < bullets; i++) {
                 const angle = (Math.PI * 2 / bullets) * i + (Math.random() * 0.2);
                 this.bossBullet(this.x, this.y + 20,
@@ -799,7 +805,8 @@ class Boss {
                 this.pendingActions.push({
                     delay: wave * 300, action: () => {
                         const offset = (wave % 2) * 33;
-                        for (let x = 36 + offset; x < CANVAS_WIDTH - 20; x += 66) {
+                        const rainGap = 66 - Math.min(this.bossTier - 4, 3) * 6;
+                        for (let x = 36 + offset; x < CANVAS_WIDTH - 20; x += rainGap) {
                             if (Math.abs(x - (player.x + player.width / 2)) < 55) continue; // 缺口
                             this.bossBullet(x, this.y + 46, 0, 3.7);
                         }
